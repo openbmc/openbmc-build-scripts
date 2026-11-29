@@ -102,6 +102,7 @@ GERRIT_CI_GROUPS=( \
         pcpartner/ci-authorized \
         phytium/ci-authorized \
         plexus/ci-authorized \
+        primemas/ci-authorized \
         qualcomm/ci-authorized \
         quanta/ci-authorized \
         quic/ci-authorized \
