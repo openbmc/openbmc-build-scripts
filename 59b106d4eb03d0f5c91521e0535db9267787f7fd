@@ -16,6 +16,23 @@
       "message": "@geissonator@yahoo.com @andrew@codeconstruct.com.au @patrick@stwcx.xyz can you please take a look?",
       "revId": "59b106d4eb03d0f5c91521e0535db9267787f7fd",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e652454e_9de5af39",
+        "filename": "run-unit-test-docker.sh",
+        "patchSetId": 1
+      },
+      "lineNbr": 128,
+      "author": {
+        "id": 1000004
+      },
+      "writtenOn": "2026-12-02T22:50:19Z",
+      "side": 1,
+      "message": "Just wanted to confirm that the non-python output still looks ok here? Should this be a separate commit or is it somehow tied to the \"-i\"?\n\nPYTHONUNBUFFERED only fixes Python. Child processes such as gtest binaries, ninja and clang-tidy use C stdio. When stdout is a pipe they are fully buffered, where they were line-buffered under the pty. Their output may now appear in larger chunks or in a different order relative to stderr. Previously the pty merged stdout and stderr into one stream.",
+      "revId": "59b106d4eb03d0f5c91521e0535db9267787f7fd",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
   ]
 }
