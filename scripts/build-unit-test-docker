@@ -233,7 +233,7 @@ packages = {
         config_flags=["--enable-bindings-cxx"],
     ),
     "NVIDIA/stdexec": PackageDef(
-        rev="42a3d4bc339d42de980fa78f268f41e266e5bfd6",
+        rev="065d544e4a1db5c415f9ed2836983419ed299ee0",
         build_type="meson",
     ),
     "open-power/pdbg": PackageDef(build_type="autoconf"),
