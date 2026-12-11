@@ -1,0 +1,129 @@
+#!/bin/bash
+#
+# Purpose:
+#  Verify that no Gerrit user is a member of the CI authorization groups of
+#  more than one company.  Each CLA company has two groups:
+#      <company>/ci-authorized-owners
+#      <company>/ci-authorized
+#  A user who has moved between companies should only remain in the groups of
+#  their current company.  Membership in both the owners and ci-authorized
+#  groups of the *same* company is expected and is not reported.
+#
+# Usage:
+#  find-duplicate-cla-users
+#
+# Exit status:
+#  0  no user is in the groups of more than one company
+#  1  at least one user is in the groups of multiple companies, or an error
+#     occurred
+#
+# Notes:
+#  - Requires the openbmc.gerrit SSH alias in ~/.ssh/config:
+#      Host openbmc.gerrit
+#          Hostname gerrit.openbmc.org
+#          Port 29418
+#          User <your-gerrit-username>
+#
+#  - The special openbmc/ci-authorized and openbmc/ci-authorized-owners
+#    groups, which span every company, are ignored.
+#  - Group membership is resolved recursively, so users who are members of a
+#    group via an included group are also considered.
+#  - Users are identified by Gerrit account id, since usernames and emails
+#    may be missing or change.
+
+set -euo pipefail
+
+GERRIT_SSH=(
+    ssh openbmc.gerrit
+    gerrit
+)
+
+###############################################################################
+# Helpers
+###############################################################################
+
+function die() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+function usage() {
+    echo "Usage: $0" >&2
+    exit 1
+}
+
+###############################################################################
+# Main
+###############################################################################
+
+[[ $# -eq 0 ]] || usage
+
+echo "==> Listing company CI groups"
+GROUP_LIST=$("${GERRIT_SSH[@]}" ls-groups) || die "Unable to list Gerrit groups."
+
+# openbmc/ci-authorized and openbmc/ci-authorized-owners are special aggregate
+# groups that span every company, so they are excluded from the check.
+mapfile -t CI_GROUPS < <(
+    grep -E '^[^/]+/ci-authorized(-owners)?$' <<<"$GROUP_LIST" |
+        grep -vE '^openbmc/ci-authorized(-owners)?$' | sort -u || true
+)
+
+[[ ${#CI_GROUPS[@]} -gt 0 ]] || die "No <company>/ci-authorized* groups found."
+echo "    Found ${#CI_GROUPS[@]} groups"
+
+# account id -> "username <email>" description
+declare -A USER_DESC
+# account id -> space separated list of companies the user is in
+declare -A USER_COMPANIES
+# "account id|company" -> space separated list of groups, for reporting
+declare -A USER_GROUPS
+
+for group in "${CI_GROUPS[@]}"; do
+    company="${group%%/*}"
+    echo "==> Reading members of: ${group}"
+
+    members=$("${GERRIT_SSH[@]}" ls-members --recursive "$group") ||
+        die "Unable to list members of ${group}."
+
+    # ls-members prints a tab separated header followed by rows of:
+    #   id  username  full name  email
+    # Fields can be empty (and tab is IFS whitespace, which would collapse
+    # them), so re-emit the wanted fields with a non-whitespace delimiter.
+    while IFS='|' read -r id username email; do
+        [[ -n "$id" ]] || continue
+
+        USER_DESC[$id]="${username:-<no username>} <${email:-no email}>"
+
+        case " ${USER_COMPANIES[$id]:-} " in
+            *" ${company} "*) ;;
+            *) USER_COMPANIES[$id]="${USER_COMPANIES[$id]:-} ${company}" ;;
+        esac
+
+        USER_GROUPS["${id}|${company}"]="${USER_GROUPS["${id}|${company}"]:-} ${group}"
+    done < <(
+        awk -F'\t' '$1 ~ /^[0-9]+$/ { print $1 "|" $2 "|" $4 }' <<<"$members"
+    )
+done
+
+echo ""
+echo "==> Checking for users in multiple companies"
+
+duplicates=0
+for id in "${!USER_COMPANIES[@]}"; do
+    read -r -a companies <<<"${USER_COMPANIES[$id]}"
+    [[ ${#companies[@]} -gt 1 ]] || continue
+
+    duplicates=$((duplicates + 1))
+    echo "Account ${id}: ${USER_DESC[$id]}"
+    for company in "${companies[@]}"; do
+        echo "  ${company}:${USER_GROUPS["${id}|${company}"]}"
+    done
+done
+
+if [[ $duplicates -gt 0 ]]; then
+    echo ""
+    echo "Found ${duplicates} user(s) in the groups of multiple companies." >&2
+    exit 1
+fi
+
+echo "No users found in the groups of multiple companies."
