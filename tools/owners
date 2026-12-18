@@ -14,6 +14,13 @@ from yaml.loader import SafeLoader
 #   results in a None type for the value.
 UsersList = Optional[List[str]]
 
+# Accounts/groups that must never be auto-added as reviewers.
+#   `group/Maintainers` is listed in meta-phosphor/OWNERS (openbmc/openbmc)
+#   as an owner of meta-phosphor/docs/supported-machines.md.  Auto-adding
+#   it notifies every maintainer on routine updates to that file, so
+#   exempt it (whether it appears under `owners:` or `reviewers:`).
+EXCLUDED_REVIEWERS: Set[str] = {"group/Maintainers"}
+
 
 # A YAML node with an extra line number.
 class NumberedNode(TypedDict):
@@ -108,6 +115,8 @@ class CommitMatch:
                 if not path:
                     break
 
+        self.owners.difference_update(EXCLUDED_REVIEWERS)
+        self.reviewers.difference_update(EXCLUDED_REVIEWERS)
         self.reviewers = self.reviewers.difference(self.owners)
 
     def __add_entry(self, entry: MatchEntry) -> None:
