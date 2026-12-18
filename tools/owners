@@ -91,17 +91,19 @@ class CommitMatch:
                     local_owners.get("reviewers") or []
                 )
 
-                rel_file = os.path.relpath(f, path)
-
+                # Matchers are evaluated against the repo-relative
+                # path, matching Gerrit owners plugin semantics
+                # (e.g. meta-phosphor/OWNERS uses
+                # `exact: meta-phosphor/docs/supported-machines.md`).
                 for e in local_owners.get("matchers", None) or []:
                     if "exact" in e:
-                        self.__exact(rel_file, e)
+                        self.__exact(f, e)
                     elif "partial_regex" in e:
-                        self.__partial_regex(rel_file, e)
+                        self.__partial_regex(f, e)
                     elif "regex" in e:
-                        self.__regex(rel_file, e)
+                        self.__regex(f, e)
                     elif "suffix" in e:
-                        self.__suffix(rel_file, e)
+                        self.__suffix(f, e)
 
                 if not path:
                     break
