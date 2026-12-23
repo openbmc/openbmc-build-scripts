@@ -369,7 +369,7 @@ cat >> conf/local.conf << EOF_CONF
 BB_NUMBER_THREADS = "$num_cpu"
 PARALLEL_MAKE = "-j$num_cpu"
 INHERIT += "rm_work"
-BB_GENERATE_MIRROR_TARBALLS = "1"
+BB_GENERATE_MIRROR_TARBALLS = "True"
 DL_DIR = "${ssc_dir}/bitbake_downloads"
 SSTATE_DIR = "${ssc_dir}/bitbake_sharedstatecache"
 USER_CLASSES += "buildstats"
