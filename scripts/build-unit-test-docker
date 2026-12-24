@@ -103,7 +103,7 @@ class PackageDef(TypedDict, total=False):
 # Packages to include in image.
 packages = {
     "boost": PackageDef(
-        rev="1.92.0",
+        rev="1.93.0",
         url=(
             lambda pkg, rev: f"https://github.com/boostorg/{pkg}/releases/download/{pkg}-{rev}/{pkg}-{rev}-cmake.tar.gz"
         ),
@@ -123,7 +123,7 @@ packages = {
         build_steps=[f"cp -a include/cereal/ {prefix}/include/"],
     ),
     "DMTF/libspdm": PackageDef(
-        rev="3.8.2",
+        rev="3.8.3",
         url=lambda pkg, rev: f"https://github.com/DMTF/libspdm/archive/{rev}.tar.gz",
         build_type="cmake",
         config_flags=(
@@ -162,7 +162,7 @@ packages = {
         ],
     ),
     "fmtlib/fmt": PackageDef(
-        rev="12.2.0",
+        rev="12.2.1",
         build_type="cmake",
         config_flags=[
             "-DFMT_DOC=OFF",
@@ -184,7 +184,7 @@ packages = {
         config_flags=["-DTHREADS_PREFER_PTHREAD_FLAG=ON"],
     ),
     "nghttp2/nghttp2": PackageDef(
-        rev="v1.70.0",
+        rev="v1.71.0",
         build_type="cmake",
         config_env=["CXXFLAGS=-std=c++23"],
         config_flags=[
@@ -217,7 +217,7 @@ packages = {
         build_type="cmake",
     ),
     "tristanpenman/valijson": PackageDef(
-        rev="v1.1.3",
+        rev="v1.1.5",
         build_type="cmake",
         config_flags=[
             "-Dvalijson_BUILD_TESTS=0",
@@ -1040,7 +1040,7 @@ RUN update-alternatives --install /usr/bin/clang clang /usr/bin/clang-23 1000 \
 # Install later versions of nodejs.
 RUN curl -fsSL https://deb.nodesource.com/gpgkey/nodesource.gpg.key | \
         gpg --dearmor -o /usr/share/keyrings/nodesource.gpg
-RUN echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" | \
+RUN echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" | \
         tee /etc/apt/sources.list.d/nodesource.list
 RUN apt-get update && apt-get install -y nodejs
 
@@ -1058,21 +1058,19 @@ RUN apt-get update && apt-get dist-upgrade -yy
 dockerfile_base += """
 # Use --ignore-installed cryptography to avoid conflicts with system-installed
 # cryptography package that lacks pip RECORD file and cannot be uninstalled.
-# Pin gcovr until the internal-function coverage fix is released:
-# https://github.com/gcovr/gcovr/pull/1320
 RUN pip3 install --break-system-packages --ignore-installed cryptography \
         ast-grep-cli \
         beautysh \
         black \
         codespell \
         flake8 \
-        gcovr==8.6 \
+        gcovr==8.9 \
         gitlint \
         inflection \
         isoduration \
         isort \
         jsonschema \
-        meson==1.12.0 \
+        meson==1.12.1 \
         redfish_service_validator \
         referencing \
         requests
